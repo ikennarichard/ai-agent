@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from functions.index import get_file_content
+from functions.index import get_file_content, write_file
 
 load_dotenv()
 working_dir = "calculator"
@@ -45,6 +45,10 @@ def main():
 print(get_file_content(working_dir, "main.py"))
 print(get_file_content(working_dir, "pkg/calculator.py"))
 print(get_file_content(working_dir, "/bin/cat"))
+
+print(write_file(working_dir, "lorem.txt", "waiting for the lorem ipsum to be generated..."))
+print(write_file(working_dir, "pkg/calculator.py", "print('Hello, World!')"))
+print(write_file(working_dir, "/bin/cat", "cat /bin/cat"))
 
 # whitespace counts as a token
 # roles: user and model

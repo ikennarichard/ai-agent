@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from functions.index import get_file_content, write_file
+from functions.index import get_file_content, run_python_file, write_file
 
 load_dotenv()
 working_dir = "calculator"
@@ -42,13 +42,12 @@ def main():
         print("Prompt tokens used:", response.usage_metadata.prompt_token_count, "Response tokens:", response.usage_metadata.candidates_token_count)
 
 # main()
-print(get_file_content(working_dir, "main.py"))
-print(get_file_content(working_dir, "pkg/calculator.py"))
-print(get_file_content(working_dir, "/bin/cat"))
 
 print(write_file(working_dir, "lorem.txt", "waiting for the lorem ipsum to be generated..."))
-print(write_file(working_dir, "pkg/calculator.py", "print('Hello, World!')"))
+print(write_file(working_dir, "pkg/hello.py", "print('Hello, World!')"))
 print(write_file(working_dir, "/bin/cat", "cat /bin/cat"))
+
+print(run_python_file(working_dir, "main.py", ["3 + 5"]))
 
 # whitespace counts as a token
 # roles: user and model

@@ -16,11 +16,14 @@ def main():
     if len(sys.argv) < 2:
         print("Please provide a prompt as a command line argument.")
         sys.exit(1)
+
     verbose_flag = False
+
     if len(sys.argv) > 2 and sys.argv[2] == "--verbose":
         verbose_flag = True
         
     prompt = sys.argv[1]
+    
     messages = [
         types.Content(role="user", parts=[types.Part.from_text(text=prompt)])
     ]
@@ -38,7 +41,7 @@ def main():
         print("Prompt tokens used:", response.usage_metadata.prompt_token_count, "Response tokens:", response.usage_metadata.candidates_token_count)
 
 # main()
-print(get_files_info("calculator"))
+print(get_files_info("calculator", "pkg"))
 
 # whitespace counts as a token
 # roles: user and model

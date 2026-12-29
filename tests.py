@@ -1,8 +1,9 @@
 import os
 import tempfile
 import unittest
-
-from functions.index import get_files_info
+from pathlib import Path
+from unittest.mock import patch
+from functions.index import MAX_CHARS, get_file_content, get_files_info
 
 
 class TestGetFilesInfo(unittest.TestCase):
@@ -84,6 +85,88 @@ class TestGetFilesInfo(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the working directory"):
             get_files_info(self.work, "link")
 
+
+    def test_outside_paths_return_error(self) -> None:
+        sibling = os.path.join("..", "work_secret")
+        for path in ["..", self.root, sibling]:
+            with self.subTest(path=path):
+                self.assertEqual(
+                    get_files_info(self.work, path),
+                    f'Error: "{path}" is outside the working directory',
+                )
+
+    def test_missing_directory_or_file_returns_error(self) -> None:
+        for path in ["does_not_exist", "hello.txt"]:
+            with self.subTest(path=path):
+                self.assertEqual(
+                    get_files_info(self.work, path),
+                    f'Error: Directory not found or is not a directory: "{path}"',
+                )
+
+    def test_unreadable_directory_returns_error(self) -> None:
+        with patch.object(Path, "iterdir", side_effect=PermissionError("denied")):
+            self.assertEqual(
+                get_files_info(self.work), 'Error: Could not list ".": denied'
+            )
+
+class TestGetFileContent(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.work = self.root / "work"
+        (self.work / "pkg").mkdir(parents=True)
+        (self.root / "secret.txt").write_text("secret", encoding="utf-8")
+
+    def read(self, file_path: str) -> str:
+        return get_file_content(str(self.work), file_path)
+
+    def test_reads_file(self) -> None:
+        (self.work / "hello.txt").write_text("héllo\nworld", encoding="utf-8")
+        self.assertEqual(self.read("hello.txt"), "héllo\nworld")
+
+    def test_reads_file_in_subdirectory(self) -> None:
+        (self.work / "pkg" / "code.py").write_text("print(1)", encoding="utf-8")
+        self.assertEqual(self.read("pkg/code.py"), "print(1)")
+
+    def test_empty_file(self) -> None:
+        (self.work / "empty.txt").touch()
+        self.assertEqual(self.read("empty.txt"), "")
+
+    def test_file_at_the_limit_is_not_truncated(self) -> None:
+        text = "a" * MAX_CHARS
+        (self.work / "lorem.txt").write_text(text, encoding="utf-8")
+        self.assertEqual(self.read("lorem.txt"), text)
+
+    def test_file_over_the_limit_is_truncated(self) -> None:
+        (self.work / "lorem.txt").write_text("a" * MAX_CHARS + "b", encoding="utf-8")
+        self.assertEqual(
+            self.read("lorem.txt"),
+            "a" * MAX_CHARS
+            + f'\n[File "lorem.txt" truncated at {MAX_CHARS} characters]',
+        )
+
+    def test_outside_paths_return_error(self) -> None:
+        for path in ["../secret.txt", str(self.root / "secret.txt")]:
+            with self.subTest(path=path):
+                self.assertEqual(
+                    self.read(path),
+                    f'Error: "{path}" is outside the working directory',
+                )
+
+    def test_missing_file_or_directory_returns_error(self) -> None:
+        for path in ["missing.txt", "pkg"]:
+            with self.subTest(path=path):
+                self.assertEqual(
+                    self.read(path),
+                    f'Error: File not found or is not a regular file: "{path}"',
+                )
+
+    def test_binary_file_returns_error(self) -> None:
+        (self.work / "image.png").write_bytes(b"\xff\xfe\x00")
+        self.assertTrue(
+            self.read("image.png").startswith('Error: Could not read "image.png"')
+        )
 
 if __name__ == "__main__":
     unittest.main()

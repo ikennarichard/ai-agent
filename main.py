@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from functions.index import get_files_info
+from functions.index import get_file_content, get_files_info
 
 load_dotenv()
 
@@ -42,6 +42,7 @@ def main():
 
 # main()
 print(get_files_info("calculator", "pkg"))
+print(get_file_content("calculator", "lorem.txt"))
 
 # whitespace counts as a token
 # roles: user and model

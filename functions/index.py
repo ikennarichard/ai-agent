@@ -8,15 +8,14 @@ TIMEOUT_SECONDS = 30
 
 
 def get_files_info(working_directory: str, directory: str = ".") -> str:
-    """List the contents of a directory, one entry per line, sorted by name..
-    """
+    """List the contents of a directory, one entry per line, sorted by name."""
     root = Path(working_directory).resolve()
     target = (root / directory).resolve()
 
     if not target.is_relative_to(root):
-        return f'Error: "{directory}" is outside the working directory.'
-    if not target.exists():
-        return f'Error: "{directory}" does not exist.'
+        return f'Error: "{directory}" is outside the working directory'
+    if not target.is_dir():
+        return f'Error: Directory not found or is not a directory: "{directory}"'
 
     try:
         return "".join(
@@ -24,25 +23,26 @@ def get_files_info(working_directory: str, directory: str = ".") -> str:
             for entry in sorted(target.iterdir())
         )
     except OSError as e:
-        return f"Error accessing directory '{directory}': {e}"
+        return f'Error: Could not list "{directory}": {e}'
 
 def get_file_content(working_directory: str, file_path: str) -> str:
+    """Return the text of a file, cut off after MAX_CHARS characters."""
     root = Path(working_directory).resolve()
     target = (root / file_path).resolve()
 
     if not target.is_relative_to(root):
-        return f'Error: "{file_path}" is outside the working directory.'
+        return f'Error: "{file_path}" is outside the working directory'
     if not target.is_file():
-        return f'Error: "{file_path}" is not a file.'
+        return f'Error: File not found or is not a regular file: "{file_path}"'
+
     try:
         with target.open(encoding="utf-8") as f:
             content = f.read(MAX_CHARS)
             if f.read(1):
-                content+= f'\n[File "{file_path}" truncated  at {MAX_CHARS} characters]'
+                content += f'\n[File "{file_path}" truncated at {MAX_CHARS} characters]'
         return content
-    except OSError as e:
-        return f"Error accessing file '{file_path}': {e}"
-
+    except (OSError, UnicodeDecodeError) as e:
+        return f'Error: Could not read "{file_path}": {e}'
 
 def write_file(working_directory: str, file_path: str, content: str) -> str:
     """Write content to a file, replacing anything already in it."""
@@ -61,7 +61,6 @@ def write_file(working_directory: str, file_path: str, content: str) -> str:
         return f'Successfully wrote to "{file_path}" ({len(content)} characters written)'
     except OSError as e:
         return f'Error: Could not write to "{file_path}": {e}'
-
 
 def run_python_file(working_directory: str, file_path: str, args: list[str] | None = None) -> str:
     root = Path(working_directory).resolve()

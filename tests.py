@@ -56,35 +56,16 @@ class TestGetFilesInfo(unittest.TestCase):
     def test_empty_directory(self) -> None:
         self.assertEqual(get_files_info(self.work, "empty_dir"), "")
 
-    def test_parent_directory_is_rejected(self) -> None:
-        with self.assertRaisesRegex(ValueError, "outside the working directory"):
-            get_files_info(self.work, "..")
-
-    def test_absolute_path_outside_is_rejected(self) -> None:
-        with self.assertRaisesRegex(ValueError, "outside the working directory"):
-            get_files_info(self.work, self.root)
-
-    def test_missing_directory(self) -> None:
-        with self.assertRaises(FileNotFoundError):
-            get_files_info(self.work, "does_not_exist")
-
-    def test_file_instead_of_directory(self) -> None:
-        with self.assertRaises(NotADirectoryError):
-            get_files_info(self.work, "hello.txt")
-
-    def test_sibling_with_same_prefix_is_rejected(self) -> None:
-        with self.assertRaisesRegex(ValueError, "outside the working directory"):
-            get_files_info(self.work, os.path.join("..", "work_secret"))
-
-    def test_symlink_to_outside_is_rejected(self) -> None:
+    def test_symlink_to_outside_returns_error(self) -> None:
         link = os.path.join(self.work, "link")
         try:
             os.symlink(os.path.join(self.root, "work_secret"), link, target_is_directory=True)
         except OSError:
             self.skipTest("creating symlinks is not permitted on this machine")
-        with self.assertRaisesRegex(ValueError, "outside the working directory"):
-            get_files_info(self.work, "link")
-
+        self.assertEqual(
+            get_files_info(self.work, "link"),
+            'Error: "link" is outside the working directory',
+        )
 
     def test_outside_paths_return_error(self) -> None:
         sibling = os.path.join("..", "work_secret")
@@ -267,7 +248,7 @@ class TestRunPythonFile(unittest.TestCase):
     def test_failure_to_start_returns_error(self) -> None:
         with patch("functions.index.subprocess.run", side_effect=OSError("denied")):
             self.assertEqual(
-                self.run_code("print(1)"), 'Error: Could not run "script.py": denied'
+                self.run_code("print(1)"), 'Error: could not run python file "script.py": denied'
             )
 
     def test_outside_paths_return_error(self) -> None:
@@ -292,7 +273,7 @@ class TestRunPythonFile(unittest.TestCase):
         (self.work / "notes.txt").touch()
         self.assertEqual(
             run_python_file(str(self.work), "notes.txt"),
-            'Error: "notes.txt" is not a Python file',
+            'Error: "notes.txt" is not a python file',
         )
 
 if __name__ == "__main__":

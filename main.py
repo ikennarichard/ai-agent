@@ -5,9 +5,10 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from functions.index import get_file_content, get_files_info
+from functions.index import get_file_content
 
 load_dotenv()
+working_dir = "calculator"
 
 def main():
     apikey= os.getenv("GEMINI_API_KEY")
@@ -41,8 +42,9 @@ def main():
         print("Prompt tokens used:", response.usage_metadata.prompt_token_count, "Response tokens:", response.usage_metadata.candidates_token_count)
 
 # main()
-print(get_files_info("calculator", "pkg"))
-print(get_file_content("calculator", "lorem.txt"))
+print(get_file_content(working_dir, "main.py"))
+print(get_file_content(working_dir, "pkg/calculator.py"))
+print(get_file_content(working_dir, "/bin/cat"))
 
 # whitespace counts as a token
 # roles: user and model

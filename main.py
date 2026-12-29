@@ -5,6 +5,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from functions.index import get_files_info
+
 load_dotenv()
 
 def main():
@@ -35,7 +37,8 @@ def main():
     if verbose_flag:
         print("Prompt tokens used:", response.usage_metadata.prompt_token_count, "Response tokens:", response.usage_metadata.candidates_token_count)
 
-main()
+# main()
+print(get_files_info("calculator"))
 
 # whitespace counts as a token
 # roles: user and model

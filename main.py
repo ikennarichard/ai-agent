@@ -6,11 +6,12 @@ from google import genai
 from google.genai import types
 
 load_dotenv()
+
 def main():
     apikey= os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=apikey)
 
-    if len(sys.argv) < 1:
+    if len(sys.argv) < 2:
         print("Please provide a prompt as a command line argument.")
         sys.exit(1)
     verbose_flag = False

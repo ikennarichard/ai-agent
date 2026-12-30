@@ -15,26 +15,6 @@ FUNCTIONS = {
     "run_python_file": run_python_file,
 }
 
-
-from google.genai import types
-
-from functions.index import (
-    get_file_content,
-    get_files_info,
-    run_python_file,
-    write_file,
-)
-
-WORKING_DIR = "calculator"
-
-FUNCTIONS = {
-    "get_files_info": get_files_info,
-    "get_file_content": get_file_content,
-    "write_file": write_file,
-    "run_python_file": run_python_file,
-}
-
-
 def call_function(call: types.FunctionCall, verbose: bool = False) -> types.Part:
     """Run the function the model asked for and wrap its result for the model."""
     if verbose:

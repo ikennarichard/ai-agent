@@ -9,7 +9,7 @@ from functions.call_function import call_function
 from functions.index import available_functions
 
 load_dotenv()
-
+MAX_STEPS=20
 
 def main():
     apikey= os.getenv("GEMINI_API_KEY")
@@ -42,31 +42,39 @@ def main():
         types.Content(role="user", parts=[types.Part.from_text(text=prompt)])
     ]
 
-
-    response = client.models.generate_content(
-        model='gemini-3.5-flash-lite',
-        contents=messages,
-        config=types.GenerateContentConfig(
-        tools=[available_functions],
-        system_instruction=system_prompt
+    for _ in range(MAX_STEPS):
+        response = client.models.generate_content(
+            model='gemini-3.5-flash-lite',
+            contents=messages,
+            config=types.GenerateContentConfig(
+            tools=[available_functions],
+            system_instruction=system_prompt
+            )
         )
-    )
+        if verbose_flag and response.usage_metadata:
+            print("Prompt tokens used:", response.usage_metadata.prompt_token_count, "Response tokens:", response.usage_metadata.candidates_token_count)
 
-    if response is None or response.usage_metadata is None:
-        print("No response received from the model.")
-        return
+        if not response.candidates or not response.candidates[0].content:
+            print("No response received from the model.")
+            sys.exit(1)
 
-    if response.function_calls:
-        function_results=[]
+        if not response.function_calls:
+            print(response.text)
+            return
+
+        messages.append(response.candidates[0].content)
+
+        function_results = []
         for call in response.function_calls:
             part = call_function(call, verbose_flag)
             function_results.append(part)
             if verbose_flag:
                 print(f"-> {part.function_response.response}")
-    else:
-        print(response.text)
-    
-    if verbose_flag:
-        print("Prompt tokens used:", response.usage_metadata.prompt_token_count, "Response tokens:", response.usage_metadata.candidates_token_count)
 
-main()
+        messages.append(types.Content(role="user", parts=function_results))
+
+    print(f"Stopped: no final answer after {MAX_STEPS} steps.")
+    sys.exit(1)
+
+if __name__ == "__main__":
+    main()

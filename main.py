@@ -63,7 +63,6 @@ def main():
             function_results.append(part)
             if verbose_flag:
                 print(f"-> {part.function_response.response}")
-            print(f"Calling Func: {call.name}({call.args})")
     else:
         print(response.text)
     

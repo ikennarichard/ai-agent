@@ -1,6 +1,7 @@
 from pathlib import Path
 import subprocess
 import sys
+from google.genai import types
 
 
 MAX_CHARS = 10000
@@ -96,5 +97,83 @@ def run_python_file(working_directory: str, file_path: str, args: list[str] | No
     if not result.stdout and not result.stderr:
         output += "No output produced"
     return output
+
+schema_get_files_info = types.FunctionDeclaration(
+    name="get_files_info",
+    description="Lists the files and folders in a directory, with each one's size and whether it is a directory.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "directory": types.Schema(
+                type=types.Type.STRING,
+                description='Directory to list, relative to the working directory. Defaults to ".", the working directory itself.',
+            ),
+        },
+    ),
+)
+
+schema_get_file_content = types.FunctionDeclaration(
+    name="get_file_content",
+    description=f"Returns the text of a file, cut off after {MAX_CHARS} characters.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="Path of the file to read, relative to the working directory.",
+            ),
+        },
+        required=["file_path"],
+    ),
+)
+
+schema_write_file = types.FunctionDeclaration(
+    name="write_file",
+    description="Writes text to a file, replacing anything already in it. Creates the file and any missing folders.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="Path of the file to write, relative to the working directory.",
+            ),
+            "content": types.Schema(
+                type=types.Type.STRING,
+                description="The full text to write to the file.",
+            ),
+        },
+        required=["file_path", "content"],
+    ),
+)
+
+schema_run_python_file = types.FunctionDeclaration(
+    name="run_python_file",
+    description="Runs a Python file and returns its exit code, stdout and stderr.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="Path of the .py file to run, relative to the working directory.",
+            ),
+            "args": types.Schema(
+                type=types.Type.ARRAY,
+                items=types.Schema(type=types.Type.STRING),
+                description="Optional command line arguments to pass to the file.",
+            ),
+        },
+        required=["file_path"],
+    ),
+)
+
+available_functions = types.Tool(
+    function_declarations=[
+        schema_get_files_info,
+        schema_get_file_content,
+        schema_write_file,
+        schema_run_python_file,
+    ],
+)
+
 
 # the path check only limits which file runs, not what its code does. Since the agent can also write files, it could write and run code that touches anything on your computer. Only use it on projects you trust, and commit first.

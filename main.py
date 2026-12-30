@@ -5,28 +5,27 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from functions.index import get_file_content, run_python_file, write_file, available_functions
-
+from functions.call_function import call_function
 from functions.index import available_functions
 
 load_dotenv()
-working_dir = "calculator"
+
 
 def main():
     apikey= os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=apikey)
     system_prompt = """
-You are a helpful AI coding agent.
+    You are a helpful AI coding agent.
 
-When a user asks a question or makes a request, make a function call plan. You can:
+    When a user asks a question or makes a request, make a function call plan. You can:
 
-- List files and directories
-- Read file contents
-- Write or overwrite files
-- Run Python files with optional arguments
+    - List files and directories
+    - Read file contents
+    - Write or overwrite files
+    - Run Python files with optional arguments
 
-All paths must be relative to the working directory. Do not mention the working directory in function calls, because it is added automatically.
-"""
+    All paths must be relative to the working directory. Do not mention the working directory in function calls, because it is added automatically.
+    """
 
     if len(sys.argv) < 2:
         print("Please provide a prompt as a command line argument.")
@@ -58,7 +57,12 @@ All paths must be relative to the working directory. Do not mention the working 
         return
 
     if response.function_calls:
+        function_results=[]
         for call in response.function_calls:
+            part = call_function(call, verbose_flag)
+            function_results.append(part)
+            if verbose_flag:
+                print(f"-> {part.function_response.response}")
             print(f"Calling Func: {call.name}({call.args})")
     else:
         print(response.text)
